@@ -514,8 +514,17 @@ make -f Makefile.curl clear-cache
 ```
 
 If TEI reports `Temporary failure in name resolution` while downloading its
-model, keep the default `TEI_DNS_PRIMARY` and `TEI_DNS_SECONDARY` values from
-`env.example`. They bypass Docker DNS resolver failures without changing the
+model, the DNS server of the host does not answer the container. Create a
+`docker-compose.override.yml` with a resolver that your network allows:
+
+```yaml
+services:
+  tei-embeddings:
+    dns:
+      - 1.1.1.1
+```
+
+Many company networks block public resolvers: without this file, TEI uses the
 DNS configuration of the host.
 
 **🔐 Authentication Errors**

@@ -124,8 +124,8 @@ async def security_middleware(request: Request, call_next):
             content={"detail": "Suspicious request detected and blocked for security reasons"}
         )
     except Exception as e:
-        # Log the error but don't expose internal details
-        security_metrics["blocked_requests"] += 1
+        # Log the error but don't expose internal details.
+        # A blocked prompt also ends here and Pydantic already counted it: do not count it twice.
         security_metrics["security_incidents"].append({
             "type": "server_error",
             "error": str(e),
