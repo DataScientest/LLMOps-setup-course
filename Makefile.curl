@@ -109,7 +109,7 @@ cache-stats:
 check-qdrant:
 	@echo "🔍 Checking Qdrant status..."
 	@echo "API Health:"
-	@curl -s "http://localhost:6333/health" | jq '.'
+	@curl -s "http://localhost:6333/readyz"
 	@echo "Collections:"
 	@curl -s "http://localhost:6333/collections" | jq '.result.collections[].name'
 
