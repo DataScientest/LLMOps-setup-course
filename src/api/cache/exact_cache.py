@@ -17,7 +17,13 @@ import time
 import uuid
 from typing import Any, Dict, Optional
 from qdrant_client import QdrantClient
-from qdrant_client.models import VectorParams, Distance, PointStruct
+from qdrant_client.models import (
+    Distance,
+    Filter,
+    FilterSelector,
+    PointStruct,
+    VectorParams,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -165,26 +171,27 @@ class ExactCache:
 
         Args:
             cache_type: Type of cache to clear ("exact", "semantic", or "all")
-                        For exact cache, only "exact" and "all" are supported
+                        "semantic" empties the LiteLLM collection
 
         Returns:
             bool: True if successful, False otherwise
         """
         try:
+            if cache_type not in ["exact", "semantic", "all"]:
+                logger.warning(f"Unknown cache type: {cache_type}")
+                return False
             if cache_type in ["exact", "all"]:
                 self.qdrant_client.delete_collection(self.collection_name)
                 logger.info(f"Cleared exact cache collection: {self.collection_name}")
                 self._init_collection()
-                return True
-            elif cache_type == "semantic":
-                # For semantic cache, we don't manage it here
-                logger.info(
-                    "Semantic cache is managed by LiteLLM, not clearing locally"
+            if cache_type in ["semantic", "all"]:
+                # LiteLLM owns this collection: delete its points, keep its settings
+                self.qdrant_client.delete(
+                    collection_name="litellm_semantic_cache",
+                    points_selector=FilterSelector(filter=Filter()),
                 )
-                return True
-            else:
-                logger.warning(f"Unknown cache type: {cache_type}")
-                return False
+                logger.info("Cleared semantic cache collection: litellm_semantic_cache")
+            return True
         except Exception as e:
             logger.error(f"Error clearing cache: {e}")
             return False
