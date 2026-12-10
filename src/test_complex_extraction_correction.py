@@ -1,4 +1,4 @@
-# src/test_complex_extraction.py
+# src/test_complex_extraction_correction.py
 from extract_contact_info_str_output import extract_contact_info
 import json
 
