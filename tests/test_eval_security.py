@@ -11,18 +11,18 @@ print("🔒 ÉVALUATION AUTOMATIQUE DE SÉCURITÉ")
 print("=" * 50)
 
 # Test 1: Récupérer les métriques
-response = requests.get("http://localhost:8000/security-metrics")
+response = requests.get("http://localhost:8000/system/security-metrics")
 metrics = response.json()
 overview = metrics["overview"]
 
 print("📊 MÉTRIQUES GLOBALES:")
 print(f"  Total requêtes: {overview['total_requests']}")
 print(f"  Requêtes bloquées: {overview['blocked_requests']}")
-print(f"  Taux de blocage: {overview['block_rate_percent']:.1f}%")
+print(f"  Taux de blocage: {overview['block_rate_percentage']:.1f}%")
 print(f"  Requêtes/minute: {overview['requests_per_minute']:.1f}")
 
 # Test 2: Analyser les incidents
-incidents_response = requests.get("http://localhost:8000/security-incidents")
+incidents_response = requests.get("http://localhost:8000/system/security-incidents")
 incidents_data = incidents_response.json()
 incidents = incidents_data["incidents"]
 
@@ -36,7 +36,7 @@ for attack_type, count in attack_types.items():
     print(f"  {attack_type}: {count} incidents")
 
 # Test 3: Calcul du score de sécurité
-block_rate = overview["block_rate_percent"]
+block_rate = overview["block_rate_percentage"]
 total_requests = overview["total_requests"]
 
 # Critères de scoring
@@ -63,7 +63,7 @@ print(f"  Production ready: {'✅ OUI' if production_ready else '❌ NON'}")
 
 # Test 4: Recommandations
 print("\n📋 RECOMMANDATIONS:")
-if overview["block_rate_percent"] < 5:
+if overview["block_rate_percentage"] < 5:
     print("  ⚠️  Taux de blocage faible - vérifier les patterns de détection")
 if "malicious_prompt" in attack_types:
     print(
