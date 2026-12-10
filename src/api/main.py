@@ -579,7 +579,7 @@ async def security_middleware(request: Request, call_next):
     # 5. Update rate limit storage with current request
     rate_limit_storage[client_ip] = requests_in_window + [current_time]
 
-    # 3. Check for SQL injection patterns in query params and JSON body
+    # 6. Check for SQL injection patterns in query params
     sql_injection_patterns = [
         (
             r"(?i)(\b(select|union|insert|update|delete|drop|alter|create|truncate|exec|xp_|--|#|\*|;)\b)",
@@ -596,19 +596,9 @@ async def security_middleware(request: Request, call_next):
                 if re.search(pattern, param, re.IGNORECASE):
                     raise ValueError(f"Suspicious parameter detected: {pattern_type}")
 
-        # Check JSON body for POST/PUT requests
-        if request.method in [
-            "POST",
-            "PUT",
-        ] and "application/json" in request.headers.get("content-type", ""):
-            body = await request.body()
-            if body:
-                body_str = body.decode("utf-8", errors="ignore")
-                for pattern, pattern_type in sql_injection_patterns:
-                    if re.search(pattern, body_str, re.IGNORECASE):
-                        raise ValueError(
-                            f"Suspicious request body detected: {pattern_type}"
-                        )
+        # The request body is not checked here: ordinary words such as "create", "select"
+        # or "update" would block legitimate prompts. Pydantic and the prompt patterns
+        # validate the body.
 
         # Continue to the next middleware/endpoint if all checks pass
         response = await call_next(request)
@@ -633,8 +623,8 @@ async def security_middleware(request: Request, call_next):
             },
         )
     except Exception as e:
-        # Log the error but don't expose internal details
-        security_metrics["blocked_requests"] += 1
+        # Log the error but don't expose internal details.
+        # A blocked prompt also ends here and Pydantic already counted it: do not count it twice.
         security_metrics["security_incidents"].append(
             {
                 "type": "server_error",
@@ -956,9 +946,6 @@ async def generate_text(prompt_request: SecurePromptRequest):
     """Generate text using LiteLLM with automatic MLflow tracing."""
     logger.debug("Starting generation with model=%s", prompt_request.model)
 
-    # Record request metric
-    security_metrics["total_requests"] += 1
-
     # Get the current span created by the decorator for inputs/outputs
     current_span = mlflow.get_current_active_span()
     logger.debug("MLflow span available=%s", current_span is not None)
@@ -1275,9 +1262,6 @@ async def secured_generate_text(
         current_user["role"],
         prompt_request.model,
     )
-
-    # Record request metric
-    security_metrics["total_requests"] += 1
 
     # Get the current span created by the decorator for inputs/outputs
     current_span = mlflow.get_current_active_span()
